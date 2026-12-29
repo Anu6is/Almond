@@ -85,4 +85,42 @@ public class CashewFormatterTests
 
         Assert.Null(result);
     }
+
+    [Fact]
+    public void Constructor_InvalidAccountMapJson_ThrowsJsonException()
+    {
+        Assert.Throws<System.Text.Json.JsonException>(() => CreateFormatter(accountMap: "{invalid-json"));
+    }
+
+    [Fact]
+    public void Constructor_NullAccountMapJson_ThrowsInvalidOperationException()
+    {
+        Assert.Throws<InvalidOperationException>(() => CreateFormatter(accountMap: "null"));
+    }
+
+    [Fact]
+    public void ExtractAppLinkProperties_ReusesAccountMapDeserializedAtConstruction()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                [Configuration.AmountRegex] = DefaultAmountPattern,
+                [Configuration.TitleRegex] = DefaultTitlePattern,
+                [Configuration.AccountRegex] = DefaultAccountPattern,
+                [Configuration.AccountMap] = "{\"1234\": \"Chase\"}"
+            })
+            .Build();
+
+        var formatter = new CashewFormatter(configuration, NullLogger<CashewFormatter>.Instance);
+        configuration[Configuration.AccountMap] = "{invalid-json-after-construction";
+
+        var emailBody = "A purchase was made for $42.50 USD at Coffee Shop on 2026-12-29 using your Credit Card ***1234.";
+        var first = formatter.ExtractAppLinkProperties(emailBody);
+        var second = formatter.ExtractAppLinkProperties(emailBody);
+
+        Assert.NotNull(first);
+        Assert.NotNull(second);
+        Assert.Equal("Chase", first.Account);
+        Assert.Equal("Chase", second.Account);
+    }
 }

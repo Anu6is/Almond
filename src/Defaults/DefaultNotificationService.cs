@@ -1,4 +1,4 @@
-﻿using Almond.Contracts;
+using Almond.Contracts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using System.Text;
@@ -27,9 +27,7 @@ internal class DefaultNotificationService(HttpClient httpClient,
 
         if (string.IsNullOrWhiteSpace(accessToken)) return [];
 
-        httpClient.DefaultRequestHeaders.Add("Access-Token", accessToken);
-
-        var tasks = emails.Select(PublishNotificationAsync);
+        var tasks = emails.Select(email => PublishNotificationAsync(email, accessToken));
         var results = await Task.WhenAll(tasks);
 
         return results.Where(r => r is not null)
@@ -37,7 +35,7 @@ internal class DefaultNotificationService(HttpClient httpClient,
                       .ToArray();
     }
 
-    private async Task<Email?> PublishNotificationAsync(Email email)
+    private async Task<Email?> PublishNotificationAsync(Email email, string accessToken)
     {
         try
         {
@@ -46,7 +44,7 @@ internal class DefaultNotificationService(HttpClient httpClient,
             if (properties is null) return null;
 
             var notification = CreateNotification(properties);
-            var success = await SendNotificationAsync(notification);
+            var success = await SendNotificationAsync(notification, accessToken);
 
             return success ? email : null;
         }
@@ -66,13 +64,14 @@ internal class DefaultNotificationService(HttpClient httpClient,
         configuration[Configuration.NotificationDestination]!
     );
 
-    private async Task<bool> SendNotificationAsync(Notification notification)
+    private async Task<bool> SendNotificationAsync(Notification notification, string accessToken)
     {
         var json = JsonSerializer.Serialize(notification, _serializeOptions);
-        var request = new HttpRequestMessage(HttpMethod.Post, PushUrl)
+        using var request = new HttpRequestMessage(HttpMethod.Post, PushUrl)
         {
             Content = new StringContent(json, Encoding.UTF8, "application/json")
         };
+        request.Headers.Add("Access-Token", accessToken);
 
         using var response = await httpClient.SendAsync(request);
 
