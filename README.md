@@ -93,3 +93,22 @@ REGEX_PATTERN_AMOUNT: (?:for |made.*?for )\$(\d+(?:\.\d{2})?)\s+\w+
 REGEX_PATTERN_TITLE: .*?at\s+(.+?)\s+on
 REGEX_PATTERN_ACCOUNT: .*?(?:Credit Card|card) \*{3}(\d+)
 ```
+
+## Development & Testing
+
+Run the solution build and unit test suite locally with:
+
+```bash
+dotnet restore
+dotnet build --configuration Release --no-restore
+dotnet test --configuration Release --no-build
+```
+
+The test project lives in `tests/Almond.Tests` (xUnit) and runs automatically via [`.github/workflows/ci.yml`](.github/workflows/ci.yml) on pushes and pull requests to `master`. Add new test fixtures here as email decoding and parser changes are introduced.
+
+### Logging Guidelines
+
+Keep default-level logs sanitized so CI output never leaks sensitive financial data or credentials:
+
+- Do **not** log raw email bodies, snippets, OAuth/notification tokens, or full transaction amounts at default log levels.
+- Prefer non-sensitive diagnostics such as message IDs, counts, HTTP status codes, and boolean presence flags (e.g., whether amount, title, or account matched).

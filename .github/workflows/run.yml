@@ -19,10 +19,10 @@ jobs:
         dotnet-version: '8.0.x'
     
     - name: Restore dependencies
-      run: dotnet restore
+      run: dotnet restore ./src/Almond.csproj
     
     - name: Build
-      run: dotnet build --configuration Release --no-restore
+      run: dotnet build ./src/Almond.csproj --configuration Release --no-restore
     
     - name: Run application
       env:
@@ -36,4 +36,4 @@ jobs:
         REGEX_PATTERN_TITLE: ${{ vars.REGEX_PATTERN_TITLE }}
         REGEX_PATTERN_AMOUNT: ${{ vars.REGEX_PATTERN_AMOUNT }}
         REGEX_PATTERN_ACCOUNT: ${{ vars.REGEX_PATTERN_ACCOUNT }}
-      run: dotnet run --project ./src/Almond.csproj --configuration Release
+      run: dotnet run --project ./src/Almond.csproj --configuration Release --no-build
