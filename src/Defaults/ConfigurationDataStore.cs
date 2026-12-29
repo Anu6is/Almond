@@ -1,4 +1,4 @@
-﻿using Google.Apis.Auth.OAuth2.Responses;
+using Google.Apis.Auth.OAuth2.Responses;
 using Google.Apis.Util.Store;
 using Microsoft.Extensions.Configuration;
 using System.Text.Json;
@@ -25,14 +25,14 @@ public sealed class ConfigurationDataStore(IConfiguration configuration) : IData
 
         if (string.IsNullOrWhiteSpace(tokenData))
         {
-            tcs.SetResult(default);
+            tcs.SetResult(default!);
         }
         else
         {
             var response = JsonSerializer.Deserialize<TokenResponse>(tokenData);
 
             if (response is null)
-                tcs.SetResult(default);
+                tcs.SetResult(default!);
             else
                 tcs.SetResult((T)(object)response);
         }
