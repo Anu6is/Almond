@@ -33,7 +33,7 @@ internal class DefaultMailService(IConfiguration configuration, ILogger<DefaultM
     {
         EnsureMailServiceInitialized();
 
-        var messages = await FetchAllMessagesAsync();
+        var messages = await FetchAllMessagesAsync(_mailService!);
         var emails = await FetchMessageDetailsAsync(messages);
 
         return [.. emails];
@@ -79,10 +79,10 @@ internal class DefaultMailService(IConfiguration configuration, ILogger<DefaultM
             throw new InvalidOperationException($"{nameof(DefaultMailService)} must first be initialized.");
     }
 
-    private async Task<List<Message>> FetchAllMessagesAsync()
+    internal async Task<List<Message>> FetchAllMessagesAsync(GmailService mailService)
     {
         var messages = new List<Message>();
-        var request = _mailService!.Users.Messages.List(UserId).Configure(r =>
+        var request = mailService.Users.Messages.List(UserId).Configure(r =>
         {
             r.Q = configuration[Configuration.EmailQuery];
             r.IncludeSpamTrash = false;
@@ -99,8 +99,9 @@ internal class DefaultMailService(IConfiguration configuration, ILogger<DefaultM
                 if (msgs is not null)
                 {
                     messages.AddRange(msgs);
-                    request.PageToken = response.NextPageToken;
                 }
+
+                request.PageToken = response.NextPageToken;
             }
             catch (Exception ex)
             {
