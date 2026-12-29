@@ -37,6 +37,9 @@ Almond is a companion application developed to integrate with the [Cashew](https
 - Choose "Desktop app" as the application type
 - Download the client configuration file
 
+> [!IMPORTANT]
+> If your OAuth consent screen remains in **Testing** mode, Google OAuth refresh tokens expire after **7 days**. Publish the consent screen to avoid weekly expiry, or be ready to re-authorize locally and update `EMAIL_TOKEN` whenever the token expires.
+
 ### Part 2: Configure the Application
 
 - Clone this repository.
@@ -46,10 +49,10 @@ Almond is a companion application developed to integrate with the [Cashew](https
    - The token data will be displayed in the console output.
 
 ### Part 3: Set Up GitHub Secrets and Variables
-- Navigate to the **Setting** tab in the your repository
+- Navigate to the **Settings** tab in your repository
 - Expand **Secrets and Variables** in the left panel
 - Select **Actions**
-- Select **New Enviornment Secret**
+- Select **New Environment Secret**
 - Create a **Production** environment
 - Add the required **Secrets** and **Variables**
 
@@ -58,20 +61,25 @@ Almond is a companion application developed to integrate with the [Cashew](https
 ```json
 {
   "EMAIL_QUERY": "is:unread from:xxx@mybank.com subject:(credit card)",
-  "EMAIL_TOKEN": //left empty until initial authorization with Google,
+  "EMAIL_TOKEN": "",
   "EMAIL_CLIENT_ID": "xxx-123.apps.googleusercontent.com",
   "EMAIL_CLIENT_SECRET": "G-xxx",
   "NOTIFICATION_TOKEN": "o.xxx",
   "NOTIFICATION_DESTINATION": "personal@gmail.com",
-  "REGEX_PATTERN_TITLE": ".*?at\\s+(.+?)\\s+on",
   "REGEX_PATTERN_AMOUNT": "(?:for |made.*?for )\\$(\\d+(?:\\.\\d{2})?)\\s+\\w+",
+  "REGEX_PATTERN_TITLE": ".*?at\\s+(.+?)\\s+on",
   "REGEX_PATTERN_ACCOUNT": ".*?(?:Credit Card|card) \\*{3}(\\d+)",
-  "ACCOUNT_MAP": "{\"1234\": \"Chase\", \"5678\": \"VISA\", \"9999\": \"MasterCard\"}" 
+  "ACCOUNT_MAP": "{\"1234\": \"Chase\", \"5678\": \"VISA\", \"9999\": \"MasterCard\"}"
 }
 ```
+Leave `EMAIL_TOKEN` empty until initial authorization with Google.
+
+> [!NOTE]
+> `src/CashewFormatter.cs` concatenates the regex patterns in order: `REGEX_PATTERN_AMOUNT` → `REGEX_PATTERN_TITLE` → `REGEX_PATTERN_ACCOUNT`. Capture groups must match that order inside the target email text.
+
 #### Secrets 
 ```yml
-EMAIL_TOKEN: {"AccessToken":"xxx...","TokenType":"Bearer","ExpiresInSeconds":3599,"RefreshToken":"...","Scope":"https://www.googleapis.com/auth/gmail.modify",...}"
+EMAIL_TOKEN: {"AccessToken":"xxx...","TokenType":"Bearer","ExpiresInSeconds":3599,"RefreshToken":"...","Scope":"https://www.googleapis.com/auth/gmail.modify",...}
 EMAIL_CLIENT_ID: xxx-123.apps.googleusercontent.com
 EMAIL_CLIENT_SECRET: G-xxx
 NOTIFICATION_TOKEN: o.xxx
@@ -81,7 +89,7 @@ ACCOUNT_MAP: {"1234": "Chase", "5678": "VISA", "9999": "MasterCard"}
 #### Variables
 ```yml
 EMAIL_QUERY: is:unread from:xxx@mybank.com subject:(credit card)      
-REGEX_PATTERN_TITLE: .*?at\\s+(.+?)\\s+on
-REGEX_PATTERN_AMOUNT: (?:for |made.*?for )\\$(\\d+(?:\\.\\d{2})?)\\s+\\w+
-REGEX_PATTERN_ACCOUNT: .*?(?:Credit Card|card) \\*{3}(\\d+)
+REGEX_PATTERN_AMOUNT: (?:for |made.*?for )\$(\d+(?:\.\d{2})?)\s+\w+
+REGEX_PATTERN_TITLE: .*?at\s+(.+?)\s+on
+REGEX_PATTERN_ACCOUNT: .*?(?:Credit Card|card) \*{3}(\d+)
 ```
