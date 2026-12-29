@@ -1,4 +1,4 @@
-﻿using Almond.Contracts;
+using Almond.Contracts;
 using Google.Apis.Logging;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -44,7 +44,6 @@ public static class Configuration
     public static IServiceCollection AddDefaultServices(this IServiceCollection services)
     {
         services.AddSingleton<IEmailService, DefaultMailService>()
-                .AddSingleton<INotificationService, DefaultNotificationService>()
                 .AddHttpClient<INotificationService, DefaultNotificationService>(client =>
                 {
                     client.BaseAddress = new Uri(DefaultNotificationService.BaseUrl);
