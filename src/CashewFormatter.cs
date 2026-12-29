@@ -10,9 +10,11 @@ internal sealed class CashewFormatter : INotificationFormatter
 {
     private readonly Regex _infoExtractor;
     private readonly Dictionary<string, string> _accounts;
+    private readonly ILogger<CashewFormatter> _logger;
 
     public CashewFormatter(IConfiguration configuration, ILogger<CashewFormatter> logger)
     {
+        _logger = logger;
         _infoExtractor = new Regex(
             configuration[Configuration.AmountRegex] +
             configuration[Configuration.TitleRegex] +
@@ -27,7 +29,7 @@ internal sealed class CashewFormatter : INotificationFormatter
             : [];
 
         if (_accounts.Count == 0)
-            logger.LogInformation("No account mappings configured");
+            _logger.LogInformation("No account mappings configured");
     }
 
     public AppLinkProperties? ExtractAppLinkProperties(string text)
@@ -43,6 +45,7 @@ internal sealed class CashewFormatter : INotificationFormatter
             return new AppLinkProperties(match.Groups[1].Value, match.Groups[2].Value, account);
         }
 
+        _logger.LogWarning("No transaction match found in email body (length: {Length})", text.Length);
         return null;
     }
 }

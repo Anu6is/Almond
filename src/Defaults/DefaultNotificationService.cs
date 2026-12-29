@@ -41,10 +41,14 @@ internal class DefaultNotificationService(HttpClient httpClient,
         {
             var properties = formatter.ExtractAppLinkProperties(email.Body);
 
-            if (properties is null) return null;
+            if (properties is null)
+            {
+                logger.LogWarning("Skipping email {EmailId}: transaction properties could not be extracted", email.Id);
+                return null;
+            }
 
             var notification = CreateNotification(properties);
-            var success = await SendNotificationAsync(notification, accessToken);
+            var success = await SendNotificationAsync(email.Id, notification, accessToken);
 
             return success ? email : null;
         }
@@ -64,7 +68,7 @@ internal class DefaultNotificationService(HttpClient httpClient,
         configuration[Configuration.NotificationDestination]!
     );
 
-    private async Task<bool> SendNotificationAsync(Notification notification, string accessToken)
+    private async Task<bool> SendNotificationAsync(string emailId, Notification notification, string accessToken)
     {
         var json = JsonSerializer.Serialize(notification, _serializeOptions);
         using var request = new HttpRequestMessage(HttpMethod.Post, PushUrl)
@@ -75,6 +79,35 @@ internal class DefaultNotificationService(HttpClient httpClient,
 
         using var response = await httpClient.SendAsync(request);
 
-        return response.IsSuccessStatusCode;
+        if (!response.IsSuccessStatusCode)
+        {
+            var errorBody = await response.Content.ReadAsStringAsync();
+            logger.LogError(
+                "Pushbullet request failed for email {EmailId} with status {StatusCode} ({ReasonPhrase}): {ErrorBody}",
+                emailId,
+                (int)response.StatusCode,
+                response.ReasonPhrase,
+                SanitizeErrorBody(errorBody, accessToken));
+            return false;
+        }
+
+        return true;
+    }
+
+    private static string SanitizeErrorBody(string body, string accessToken)
+    {
+        if (string.IsNullOrWhiteSpace(body))
+            return "(empty)";
+
+        var sanitized = !string.IsNullOrEmpty(accessToken)
+            ? body.Replace(accessToken, "[REDACTED]", StringComparison.Ordinal)
+            : body;
+
+        sanitized = sanitized.ReplaceLineEndings(" ").Trim();
+
+        const int maxLength = 500;
+        return sanitized.Length > maxLength
+            ? string.Concat(sanitized.AsSpan(0, maxLength), "...")
+            : sanitized;
     }
 }
