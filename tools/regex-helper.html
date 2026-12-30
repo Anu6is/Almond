@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';">
+  <title>Almond — Regex &amp; Configuration Helper</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --ok-bg: #dcfce7;
+      --ok-text: #166534;
+      --err-bg: #fee2e2;
+      --err-text: #991b1b;
+      --code-bg: #f1f5f9;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --surface: #1e293b;
+        --border: #334155;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --accent: #3b82f6;
+        --accent-hover: #60a5fa;
+        --ok-bg: #064e3b;
+        --ok-text: #a7f3d0;
+        --err-bg: #7f1d1d;
+        --err-text: #fecaca;
+        --code-bg: #0b1120;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 1040px; margin: 0 auto; }
+    header { margin-bottom: 20px; }
+    h1 { margin: 0 0 6px; font-size: 1.6rem; }
+    h2 { margin: 0 0 12px; font-size: 1.15rem; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 0.95rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    @media (min-width: 860px) {
+      .grid-two { grid-template-columns: 1fr 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.88rem;
+      margin-bottom: 5px;
+    }
+    .field { margin-bottom: 14px; }
+    .field:last-child { margin-bottom: 0; }
+    input[type="text"], textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--code-bg);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88rem;
+    }
+    textarea { resize: vertical; min-height: 96px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-left: 6px;
+    }
+    .badge-ok { background: var(--ok-bg); color: var(--ok-text); }
+    .badge-err { background: var(--err-bg); color: var(--err-text); }
+    .kv-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    button.primary:hover { background: var(--accent-hover); }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+    }
+    .stat-label { font-size: 0.78rem; color: var(--muted); }
+    .stat-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.95rem;
+      font-weight: 600;
+      word-break: break-word;
+      margin-top: 2px;
+    }
+    pre {
+      margin: 0;
+      padding: 12px;
+      border-radius: 8px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.84rem;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .hint { color: var(--muted); font-size: 0.82rem; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Almond — Standalone Regex &amp; Secrets Helper</h1>
+      <p class="subtitle">
+        Runs 100% locally in your browser with zero network requests. Test transaction email patterns, preview the generated Cashew AppLink, and copy properly escaped JSON for <code>ACCOUNT_MAP</code>, <code>appsettings.json</code>, and GitHub Actions.
+      </p>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <div class="toolbar">
+          <h2>1. Sample Bank Alert Email</h2>
+          <button type="button" id="resetSampleBtn">Reset Sample</button>
+        </div>
+        <div class="field">
+          <label for="emailBody">Email Body Text</label>
+          <textarea id="emailBody">A purchase was made for $42.50 USD at Coffee &amp; Tea Co. on 2026-12-29 using your Credit Card ***1234.</textarea>
+          <div class="hint">
+            <code>CashewFormatter</code> concatenates <code>REGEX_PATTERN_AMOUNT + REGEX_PATTERN_TITLE + REGEX_PATTERN_ACCOUNT</code> in single-line (<code>s</code>) mode and reads capture groups 1, 2, and 3 in order.
+          </div>
+        </div>
+      </section>
+
+      <div class="grid grid-two">
+        <section class="card">
+          <h2>2. Regex &amp; Query Patterns</h2>
+          <div class="field">
+            <label for="emailQuery">EMAIL_QUERY</label>
+            <input type="text" id="emailQuery" value="is:unread from:xxx@mybank.com subject:(credit card)">
+          </div>
+          <div class="field">
+            <label for="regexAmount">
+              REGEX_PATTERN_AMOUNT
+              <span id="statusAmount" class="badge"></span>
+            </label>
+            <input type="text" id="regexAmount" value="(?:for |made.*?for )\$(\d+(?:\.\d{2})?)\s+\w+">
+          </div>
+          <div class="field">
+            <label for="regexTitle">
+              REGEX_PATTERN_TITLE
+              <span id="statusTitle" class="badge"></span>
+            </label>
+            <input type="text" id="regexTitle" value=".*?at\s+(.+?)\s+on">
+          </div>
+          <div class="field">
+            <label for="regexAccount">
+              REGEX_PATTERN_ACCOUNT
+              <span id="statusAccount" class="badge"></span>
+            </label>
+            <input type="text" id="regexAccount" value=".*?(?:Credit Card|card) \*{3}(\d+)">
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="toolbar">
+            <h2>3. Account Mapping (<code>ACCOUNT_MAP</code>)</h2>
+            <button type="button" id="addAccountRowBtn">+ Add Mapping</button>
+          </div>
+          <div id="accountRows"></div>
+          <div class="hint">
+            Maps captured card/account digits (group 3) to your Cashew account name. Unmapped values fall back to the captured text.
+          </div>
+        </section>
+      </div>
+
+      <section class="card">
+        <h2>
+          4. Extraction &amp; Cashew AppLink Preview
+          <span id="combinedStatus" class="badge"></span>
+        </h2>
+        <div id="regexError" class="hint" style="display:none; color: var(--err-text); margin-bottom: 10px;"></div>
+        <div class="result-grid">
+          <div class="stat">
+            <div class="stat-label">Amount (Group 1)</div>
+            <div class="stat-value" id="outAmount">—</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Title (Group 2)</div>
+            <div class="stat-value" id="outTitle">—</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Captured Account (Group 3)</div>
+            <div class="stat-value" id="outRawAccount">—</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Resolved Cashew Account</div>
+            <div class="stat-value" id="outMappedAccount">—</div>
+          </div>
+        </div>
+        <div class="field">
+          <div class="toolbar">
+            <label for="outAppLink" style="margin:0;">Generated Cashew AppLink</label>
+            <button type="button" data-copy-target="outAppLink">Copy AppLink</button>
+          </div>
+          <pre id="outAppLink">—</pre>
+        </div>
+      </section>
+
+      <div class="grid grid-two">
+        <section class="card">
+          <div class="toolbar">
+            <h2 style="margin:0;">5. GitHub Secret &amp; Variables</h2>
+            <button type="button" class="primary" data-copy-target="outAccountMapJson">Copy ACCOUNT_MAP JSON</button>
+          </div>
+          <div class="field">
+            <label>Secret: <code>ACCOUNT_MAP</code></label>
+            <pre id="outAccountMapJson"></pre>
+          </div>
+          <div class="field">
+            <div class="toolbar">
+              <label style="margin:0;">Repository / Environment Variables</label>
+              <button type="button" data-copy-target="outGhVariables">Copy Variables</button>
+            </div>
+            <pre id="outGhVariables"></pre>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="toolbar">
+            <h2 style="margin:0;">6. Local <code>appsettings.json</code> Snippet</h2>
+            <button type="button" class="primary" data-copy-target="outAppsettings">Copy appsettings.json</button>
+          </div>
+          <div class="hint" style="margin-bottom:8px;">
+            Backslashes and inner quotes in <code>ACCOUNT_MAP</code> are automatically JSON-escaped.
+          </div>
+          <pre id="outAppsettings"></pre>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var DEFAULT_SAMPLE = {
+        emailBody: "A purchase was made for $42.50 USD at Coffee & Tea Co. on 2026-12-29 using your Credit Card ***1234.",
+        emailQuery: "is:unread from:xxx@mybank.com subject:(credit card)",
+        regexAmount: "(?:for |made.*?for )\\$(\\d+(?:\\.\\d{2})?)\\s+\\w+",
+        regexTitle: ".*?at\\s+(.+?)\\s+on",
+        regexAccount: ".*?(?:Credit Card|card) \\*{3}(\\d+)",
+        accounts: [
+          { key: "1234", value: "Chase" },
+          { key: "5678", value: "VISA" },
+          { key: "9999", value: "MasterCard" }
+        ]
+      };
+
+      var emailBodyEl = document.getElementById("emailBody");
+      var emailQueryEl = document.getElementById("emailQuery");
+      var regexAmountEl = document.getElementById("regexAmount");
+      var regexTitleEl = document.getElementById("regexTitle");
+      var regexAccountEl = document.getElementById("regexAccount");
+      var accountRowsEl = document.getElementById("accountRows");
+
+      function createAppLink(amount, title, account) {
+        return "https://cashewapp.web.app/addTransaction?amount=-" +
+          amount +
+          "&title=" + encodeURIComponent(title) +
+          "&account=" + encodeURIComponent(account);
+      }
+
+      function setBadge(el, ok, text) {
+        el.textContent = text;
+        el.className = "badge " + (ok ? "badge-ok" : "badge-err");
+      }
+
+      function testIndividualPattern(pattern, text, badgeEl) {
+        try {
+          var rx = new RegExp(pattern, "s");
+          var m = rx.exec(text);
+          if (m && m.length >= 2) {
+            setBadge(badgeEl, true, "Group 1: " + m[1]);
+          } else if (m) {
+            setBadge(badgeEl, false, "Matched (no capture group)");
+          } else {
+            setBadge(badgeEl, false, "No match");
+          }
+          return null;
+        } catch (err) {
+          setBadge(badgeEl, false, "Invalid regex");
+          return err.message;
+        }
+      }
+
+      function readAccountMap() {
+        var map = {};
+        var rows = accountRowsEl.querySelectorAll(".kv-row");
+        for (var i = 0; i < rows.length; i++) {
+          var inputs = rows[i].querySelectorAll("input");
+          var k = inputs[0].value.trim();
+          var v = inputs[1].value.trim();
+          if (k.length > 0) {
+            map[k] = v;
+          }
+        }
+        return map;
+      }
+
+      function addAccountRow(keyVal, nameVal) {
+        var row = document.createElement("div");
+        row.className = "kv-row";
+
+        var keyInput = document.createElement("input");
+        keyInput.type = "text";
+        keyInput.placeholder = "Digits (e.g. 1234)";
+        keyInput.value = keyVal || "";
+        keyInput.addEventListener("input", evaluateAll);
+
+        var valInput = document.createElement("input");
+        valInput.type = "text";
+        valInput.placeholder = "Cashew Account (e.g. Chase)";
+        valInput.value = nameVal || "";
+        valInput.addEventListener("input", evaluateAll);
+
+        var removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.textContent = "Remove";
+        removeBtn.addEventListener("click", function () {
+          accountRowsEl.removeChild(row);
+          evaluateAll();
+        });
+
+        row.appendChild(keyInput);
+        row.appendChild(valInput);
+        row.appendChild(removeBtn);
+        accountRowsEl.appendChild(row);
+      }
+
+      function evaluateAll() {
+        var body = emailBodyEl.value;
+        var amountPat = regexAmountEl.value;
+        var titlePat = regexTitleEl.value;
+        var accountPat = regexAccountEl.value;
+        var accountMap = readAccountMap();
+
+        var errA = testIndividualPattern(amountPat, body, document.getElementById("statusAmount"));
+        var errT = testIndividualPattern(titlePat, body, document.getElementById("statusTitle"));
+        var errC = testIndividualPattern(accountPat, body, document.getElementById("statusAccount"));
+
+        var errBox = document.getElementById("regexError");
+        var combinedBadge = document.getElementById("combinedStatus");
+        var outAmount = document.getElementById("outAmount");
+        var outTitle = document.getElementById("outTitle");
+        var outRawAccount = document.getElementById("outRawAccount");
+        var outMappedAccount = document.getElementById("outMappedAccount");
+        var outAppLink = document.getElementById("outAppLink");
+
+        try {
+          if (errA || errT || errC) {
+            throw new Error(errA || errT || errC);
+          }
+          var combined = new RegExp(amountPat + titlePat + accountPat, "s");
+          var match = combined.exec(body);
+          errBox.style.display = "none";
+
+          if (match && match.length >= 4) {
+            var amount = match[1];
+            var title = match[2];
+            var rawAcct = match[3];
+            var resolvedAcct = Object.prototype.hasOwnProperty.call(accountMap, rawAcct)
+              ? accountMap[rawAcct]
+              : rawAcct;
+
+            setBadge(combinedBadge, true, "Matched");
+            outAmount.textContent = amount;
+            outTitle.textContent = title;
+            outRawAccount.textContent = rawAcct;
+            outMappedAccount.textContent = resolvedAcct;
+            outAppLink.textContent = createAppLink(amount, title, resolvedAcct);
+          } else {
+            setBadge(combinedBadge, false, "No Combined Match");
+            outAmount.textContent = "—";
+            outTitle.textContent = "—";
+            outRawAccount.textContent = "—";
+            outMappedAccount.textContent = "—";
+            outAppLink.textContent = "—";
+          }
+        } catch (ex) {
+          errBox.textContent = "Regex syntax error: " + ex.message;
+          errBox.style.display = "block";
+          setBadge(combinedBadge, false, "Syntax Error");
+          outAmount.textContent = "—";
+          outTitle.textContent = "—";
+          outRawAccount.textContent = "—";
+          outMappedAccount.textContent = "—";
+          outAppLink.textContent = "—";
+        }
+
+        var accountMapJson = JSON.stringify(accountMap);
+        document.getElementById("outAccountMapJson").textContent = accountMapJson;
+
+        document.getElementById("outGhVariables").textContent =
+          "EMAIL_QUERY: " + emailQueryEl.value + "\n" +
+          "REGEX_PATTERN_AMOUNT: " + amountPat + "\n" +
+          "REGEX_PATTERN_TITLE: " + titlePat + "\n" +
+          "REGEX_PATTERN_ACCOUNT: " + accountPat;
+
+        var appsettingsObj = {
+          EMAIL_QUERY: emailQueryEl.value,
+          EMAIL_TOKEN: "",
+          EMAIL_CLIENT_ID: "xxx-123.apps.googleusercontent.com",
+          EMAIL_CLIENT_SECRET: "G-xxx",
+          NOTIFICATION_TOKEN: "o.xxx",
+          NOTIFICATION_DESTINATION: "personal@gmail.com",
+          REGEX_PATTERN_AMOUNT: amountPat,
+          REGEX_PATTERN_TITLE: titlePat,
+          REGEX_PATTERN_ACCOUNT: accountPat,
+          ACCOUNT_MAP: accountMapJson
+        };
+        document.getElementById("outAppsettings").textContent = JSON.stringify(appsettingsObj, null, 2);
+      }
+
+      function resetToSample() {
+        emailBodyEl.value = DEFAULT_SAMPLE.emailBody;
+        emailQueryEl.value = DEFAULT_SAMPLE.emailQuery;
+        regexAmountEl.value = DEFAULT_SAMPLE.regexAmount;
+        regexTitleEl.value = DEFAULT_SAMPLE.regexTitle;
+        regexAccountEl.value = DEFAULT_SAMPLE.regexAccount;
+        accountRowsEl.innerHTML = "";
+        for (var i = 0; i < DEFAULT_SAMPLE.accounts.length; i++) {
+          addAccountRow(DEFAULT_SAMPLE.accounts[i].key, DEFAULT_SAMPLE.accounts[i].value);
+        }
+        evaluateAll();
+      }
+
+      document.getElementById("resetSampleBtn").addEventListener("click", resetToSample);
+      document.getElementById("addAccountRowBtn").addEventListener("click", function () {
+        addAccountRow("", "");
+      });
+
+      [emailBodyEl, emailQueryEl, regexAmountEl, regexTitleEl, regexAccountEl].forEach(function (el) {
+        el.addEventListener("input", evaluateAll);
+      });
+
+      var copyButtons = document.querySelectorAll("[data-copy-target]");
+      for (var i = 0; i < copyButtons.length; i++) {
+        copyButtons[i].addEventListener("click", function (ev) {
+          var btn = ev.currentTarget;
+          var targetId = btn.getAttribute("data-copy-target");
+          var text = document.getElementById(targetId).textContent;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text);
+          }
+          var orig = btn.textContent;
+          btn.textContent = "Copied!";
+          setTimeout(function () { btn.textContent = orig; }, 1200);
+        });
+      }
+
+      resetToSample();
+    })();
+  </script>
+</body>
+</html>

@@ -76,6 +76,8 @@ Leave `EMAIL_TOKEN` empty until initial authorization with Google.
 
 > [!NOTE]
 > `src/CashewFormatter.cs` concatenates the regex patterns in order: `REGEX_PATTERN_AMOUNT` → `REGEX_PATTERN_TITLE` → `REGEX_PATTERN_ACCOUNT`. Capture groups must match that order inside the target email text.
+>
+> You can open the standalone offline helper [`tools/regex-helper.html`](tools/regex-helper.html) directly in a browser (no backend or build step required) to test your bank alert regexes, preview the generated Cashew AppLink, and copy properly escaped JSON for `ACCOUNT_MAP`, `appsettings.json`, and GitHub Actions.
 
 #### Secrets 
 ```yml
