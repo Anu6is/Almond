@@ -79,23 +79,41 @@ internal static class ConfigurationValidator
 
     private static void ValidateRegexKeys(IConfiguration configuration, List<string> errors)
     {
-        foreach (var key in RegexKeys)
+        var missing = RegexKeys.Where(key => string.IsNullOrWhiteSpace(configuration[key])).ToArray();
+        if (missing.Length > 0)
         {
-            var pattern = configuration[key];
-            if (string.IsNullOrWhiteSpace(pattern))
-            {
-                errors.Add($"Missing required configuration key: {key}");
-                continue;
-            }
+            errors.AddRange(missing.Select(key => $"Missing required configuration key: {key}"));
+            return;
+        }
 
-            try
-            {
-                _ = new Regex(pattern, RegexOptions.Compiled | RegexOptions.Singleline);
-            }
-            catch (ArgumentException ex)
-            {
-                errors.Add($"Invalid regex pattern for '{key}': {ex.Message}");
-            }
+        // CashewFormatter concatenates the fragments, so a fragment such as "?\\s+at" can be
+        // valid only in combination. Validate exactly what will run.
+        var combinedError = GetRegexError(string.Concat(RegexKeys.Select(key => configuration[key])));
+        if (combinedError is null)
+            return;
+
+        var fragmentErrors = RegexKeys
+            .Select(key => (Key: key, Error: GetRegexError(configuration[key]!)))
+            .Where(fragment => fragment.Error is not null)
+            .Select(fragment => $"Invalid regex pattern for '{fragment.Key}': {fragment.Error}")
+            .ToList();
+
+        if (fragmentErrors.Count == 0)
+            fragmentErrors.Add($"Invalid combined regex ({string.Join(" + ", RegexKeys)}): {combinedError}");
+
+        errors.AddRange(fragmentErrors);
+    }
+
+    private static string? GetRegexError(string pattern)
+    {
+        try
+        {
+            _ = new Regex(pattern, RegexOptions.Singleline);
+            return null;
+        }
+        catch (ArgumentException ex)
+        {
+            return ex.Message;
         }
     }
 
