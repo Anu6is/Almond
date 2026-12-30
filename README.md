@@ -96,6 +96,26 @@ REGEX_PATTERN_TITLE: .*?at\s+(.+?)\s+on
 REGEX_PATTERN_ACCOUNT: .*?(?:Credit Card|card) \*{3}(\d+)
 ```
 
+## CLI Modes
+
+Running Almond with no arguments preserves the standard workflow (fetch unread matching emails from Gmail, push Cashew AppLink notifications, and mark published emails as read):
+
+```bash
+dotnet run --project src/Almond.csproj
+```
+
+To verify your regex patterns, `ACCOUNT_MAP` mappings, and generated Cashew AppLinks offline against a local sample email file without touching Gmail or Pushbullet:
+
+```bash
+dotnet run --project src/Almond.csproj -- --test-regex ./sample-email.txt
+```
+
+To fetch matching emails from Gmail and print the resulting Cashew AppLinks without sending notifications or modifying email read/label state:
+
+```bash
+dotnet run --project src/Almond.csproj -- --dry-run
+```
+
 ## Development & Testing
 
 Run the solution build and unit test suite locally with:
