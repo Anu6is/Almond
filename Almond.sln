@@ -6,9 +6,6 @@ MinimumVisualStudioVersion = 10.0.40219.1
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Almond", "src\Almond.csproj", "{0C025611-58CA-4782-A681-8CB615DA8F0B}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
-	ProjectSection(SolutionItems) = preProject
-		NotificationSettingsTests.cs = NotificationSettingsTests.cs
-	EndProjectSection
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Almond.Tests", "tests\Almond.Tests\Almond.Tests.csproj", "{212CB3EB-5CA0-4B23-8FDE-FD8060C1F143}"
 EndProject
