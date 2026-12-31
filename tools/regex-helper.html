@@ -73,7 +73,7 @@
     }
     .field { margin-bottom: 14px; }
     .field:last-child { margin-bottom: 0; }
-    input[type="text"], textarea {
+    input[type="text"], textarea, select {
       width: 100%;
       padding: 9px 11px;
       border: 1px solid var(--border);
@@ -225,6 +225,34 @@
       </div>
 
       <section class="card">
+        <h2>Cashew Endpoint &amp; Notification</h2>
+        <div class="field">
+          <label for="cashewEndpoint">CASHEW_ENDPOINT</label>
+          <select id="cashewEndpoint">
+            <option value="addTransaction">addTransaction</option>
+            <option value="addTransactionRoute">addTransactionRoute</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="currencySymbol">CURRENCY_SYMBOL</label>
+          <input type="text" id="currencySymbol">
+        </div>
+        <div class="field">
+          <label for="titleTemplate">NOTIFICATION_TITLE_TEMPLATE</label>
+          <input type="text" id="titleTemplate">
+        </div>
+        <div class="field">
+          <label for="bodyTemplate">NOTIFICATION_BODY_TEMPLATE</label>
+          <input type="text" id="bodyTemplate">
+          <div class="hint">Placeholders: <code>{currency}</code> <code>{amount}</code> <code>{title}</code> <code>{account}</code>. Blank fields use the defaults.</div>
+        </div>
+        <div class="field">
+          <label>Notification Preview</label>
+          <pre id="outNotification">—</pre>
+        </div>
+      </section>
+
+      <section class="card">
         <h2>
           4. Extraction &amp; Cashew AppLink Preview
           <span id="combinedStatus" class="badge"></span>
@@ -298,6 +326,10 @@
         regexAmount: "(?:for |made.*?for )\\$(\\d+(?:\\.\\d{2})?)\\s+\\w+",
         regexTitle: ".*?at\\s+(.+?)\\s+on",
         regexAccount: ".*?(?:Credit Card|card) \\*{3}(\\d+)",
+        cashewEndpoint: "addTransaction",
+        currencySymbol: "$",
+        titleTemplate: "New Credit Card Transaction - {currency}{amount}",
+        bodyTemplate: "Purchase made at {title}",
         accounts: [
           { key: "1234", value: "Chase" },
           { key: "5678", value: "VISA" },
@@ -312,8 +344,38 @@
       var regexAccountEl = document.getElementById("regexAccount");
       var accountRowsEl = document.getElementById("accountRows");
 
+      var endpointEl = document.getElementById("cashewEndpoint");
+      var currencyEl = document.getElementById("currencySymbol");
+      var titleTemplateEl = document.getElementById("titleTemplate");
+      var bodyTemplateEl = document.getElementById("bodyTemplate");
+      var outNotificationEl = document.getElementById("outNotification");
+
+      // Matches Configuration.GetOrDefault: blank means "use the default".
+      function orDefault(value, fallback) {
+        return value.trim() ? value : fallback;
+      }
+
+      // Single pass, so placeholder-like text in a merchant name is never expanded.
+      function render(template, values) {
+        return template.replace(/\{(currency|amount|title|account)\}/g, function (_, key) {
+          return values[key];
+        });
+      }
+
+      function updateNotification(amount, title, account) {
+        var values = {
+          currency: orDefault(currencyEl.value, DEFAULT_SAMPLE.currencySymbol),
+          amount: amount,
+          title: title,
+          account: account
+        };
+        outNotificationEl.textContent =
+          render(orDefault(titleTemplateEl.value, DEFAULT_SAMPLE.titleTemplate), values) + "\n" +
+          render(orDefault(bodyTemplateEl.value, DEFAULT_SAMPLE.bodyTemplate), values);
+      }
+
       function createAppLink(amount, title, account) {
-        return "https://cashewapp.web.app/addTransaction?amount=-" +
+        return "https://cashewapp.web.app/" + endpointEl.value + "?amount=-" +
           amount +
           "&title=" + encodeURIComponent(title) +
           "&account=" + encodeURIComponent(account);
@@ -427,6 +489,7 @@
             outRawAccount.textContent = rawAcct;
             outMappedAccount.textContent = resolvedAcct;
             outAppLink.textContent = createAppLink(amount, title, resolvedAcct);
+            updateNotification(amount, title, resolvedAcct);
           } else {
             setBadge(combinedBadge, false, "No Combined Match");
             outAmount.textContent = "—";
@@ -434,6 +497,7 @@
             outRawAccount.textContent = "—";
             outMappedAccount.textContent = "—";
             outAppLink.textContent = "—";
+            outNotificationEl.textContent = "—";
           }
         } catch (ex) {
           errBox.textContent = "Regex syntax error: " + ex.message;
@@ -444,6 +508,7 @@
           outRawAccount.textContent = "—";
           outMappedAccount.textContent = "—";
           outAppLink.textContent = "—";
+          outNotificationEl.textContent = "—";
         }
 
         var accountMapJson = JSON.stringify(accountMap);
@@ -453,7 +518,11 @@
           "EMAIL_QUERY: " + emailQueryEl.value + "\n" +
           "REGEX_PATTERN_AMOUNT: " + amountPat + "\n" +
           "REGEX_PATTERN_TITLE: " + titlePat + "\n" +
-          "REGEX_PATTERN_ACCOUNT: " + accountPat;
+          "REGEX_PATTERN_ACCOUNT: " + accountPat + "\n" +
+          "CASHEW_ENDPOINT: " + endpointEl.value + "\n" +
+          "CURRENCY_SYMBOL: " + currencyEl.value + "\n" +
+          "NOTIFICATION_TITLE_TEMPLATE: " + titleTemplateEl.value + "\n" +
+          "NOTIFICATION_BODY_TEMPLATE: " + bodyTemplateEl.value;
 
         var appsettingsObj = {
           EMAIL_QUERY: emailQueryEl.value,
@@ -465,7 +534,11 @@
           REGEX_PATTERN_AMOUNT: amountPat,
           REGEX_PATTERN_TITLE: titlePat,
           REGEX_PATTERN_ACCOUNT: accountPat,
-          ACCOUNT_MAP: accountMapJson
+          ACCOUNT_MAP: accountMapJson,
+          CASHEW_ENDPOINT: endpointEl.value,
+          CURRENCY_SYMBOL: currencyEl.value,
+          NOTIFICATION_TITLE_TEMPLATE: titleTemplateEl.value,
+          NOTIFICATION_BODY_TEMPLATE: bodyTemplateEl.value
         };
         document.getElementById("outAppsettings").textContent = JSON.stringify(appsettingsObj, null, 2);
       }
@@ -476,6 +549,10 @@
         regexAmountEl.value = DEFAULT_SAMPLE.regexAmount;
         regexTitleEl.value = DEFAULT_SAMPLE.regexTitle;
         regexAccountEl.value = DEFAULT_SAMPLE.regexAccount;
+        endpointEl.value = DEFAULT_SAMPLE.cashewEndpoint;
+        currencyEl.value = DEFAULT_SAMPLE.currencySymbol;
+        titleTemplateEl.value = DEFAULT_SAMPLE.titleTemplate;
+        bodyTemplateEl.value = DEFAULT_SAMPLE.bodyTemplate;
         accountRowsEl.innerHTML = "";
         for (var i = 0; i < DEFAULT_SAMPLE.accounts.length; i++) {
           addAccountRow(DEFAULT_SAMPLE.accounts[i].key, DEFAULT_SAMPLE.accounts[i].value);
@@ -488,7 +565,8 @@
         addAccountRow("", "");
       });
 
-      [emailBodyEl, emailQueryEl, regexAmountEl, regexTitleEl, regexAccountEl].forEach(function (el) {
+      [emailBodyEl, emailQueryEl, regexAmountEl, regexTitleEl, regexAccountEl,
+       endpointEl, currencyEl, titleTemplateEl, bodyTemplateEl].forEach(function (el) {
         el.addEventListener("input", evaluateAll);
       });
 
