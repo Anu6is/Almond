@@ -36,4 +36,8 @@ jobs:
         REGEX_PATTERN_TITLE: ${{ vars.REGEX_PATTERN_TITLE }}
         REGEX_PATTERN_AMOUNT: ${{ vars.REGEX_PATTERN_AMOUNT }}
         REGEX_PATTERN_ACCOUNT: ${{ vars.REGEX_PATTERN_ACCOUNT }}
+        CASHEW_ENDPOINT: ${{ vars.CASHEW_ENDPOINT }}
+        CURRENCY_SYMBOL: ${{ vars.CURRENCY_SYMBOL }}
+        NOTIFICATION_TITLE_TEMPLATE: ${{ vars.NOTIFICATION_TITLE_TEMPLATE }}
+        NOTIFICATION_BODY_TEMPLATE: ${{ vars.NOTIFICATION_BODY_TEMPLATE }}
       run: dotnet run --project ./src/Almond.csproj --configuration Release --no-build

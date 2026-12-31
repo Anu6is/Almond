@@ -37,7 +37,17 @@ public class RegexHelperHtmlTests
         Assert.Contains(Configuration.TitleRegex, html);
         Assert.Contains(Configuration.AccountRegex, html);
         Assert.Contains(Configuration.AccountMap, html);
-        Assert.Contains("https://cashewapp.web.app/addTransaction?amount=-", html);
+        Assert.Contains(Configuration.CashewEndpoint, html);
+        Assert.Contains(Configuration.CurrencySymbol, html);
+        Assert.Contains(Configuration.NotificationTitleTemplate, html);
+        Assert.Contains(Configuration.NotificationBodyTemplate, html);
+
+        Assert.Contains("https://cashewapp.web.app/", html);
+        Assert.Contains($"value=\"{Configuration.DefaultCashewEndpoint}\"", html);
+        Assert.Contains($"value=\"{Configuration.ReviewCashewEndpoint}\"", html);
+        Assert.Contains($"currencySymbol: \"{Configuration.DefaultCurrencySymbol}\"", html);
+        Assert.Contains(Configuration.DefaultTitleTemplate, html);
+        Assert.Contains(Configuration.DefaultBodyTemplate, html);
     }
 
     [Fact]

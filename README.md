@@ -96,6 +96,18 @@ REGEX_PATTERN_TITLE: .*?at\s+(.+?)\s+on
 REGEX_PATTERN_ACCOUNT: .*?(?:Credit Card|card) \*{3}(\d+)
 ```
 
+### Optional Settings
+Add these as GitHub Actions variables (or to `appsettings.json`). Leave them unset to keep the defaults.
+
+| Key | Default |
+|---|---|
+| `CASHEW_ENDPOINT` | `addTransaction` (`addTransactionRoute` opens Cashew for review) |
+| `CURRENCY_SYMBOL` | `$` |
+| `NOTIFICATION_TITLE_TEMPLATE` | `New Credit Card Transaction - {currency}{amount}` |
+| `NOTIFICATION_BODY_TEMPLATE` | `Purchase made at {title}` |
+
+Templates support `{currency}`, `{amount}`, `{title}` and `{account}`.
+
 ## CLI Modes
 
 Running Almond with no arguments preserves the standard workflow (fetch unread matching emails from Gmail, push Cashew AppLink notifications, and mark published emails as read):

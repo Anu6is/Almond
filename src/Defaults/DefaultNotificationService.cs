@@ -3,10 +3,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Almond;
 
-internal class DefaultNotificationService(HttpClient httpClient,
+internal partial class DefaultNotificationService(HttpClient httpClient,
                                           INotificationFormatter formatter,
                                           IConfiguration configuration,
                                           ILogger<DefaultNotificationService> logger) : INotificationService
@@ -62,11 +63,24 @@ internal class DefaultNotificationService(HttpClient httpClient,
 
     private Notification CreateNotification(AppLinkProperties properties) => new(
         "link",
-        $"New Credit Card Transaction - ${properties.Amount}",
-        $"Purchase made at {properties.Title}",
+        Render(configuration.GetOrDefault(Configuration.NotificationTitleTemplate, Configuration.DefaultTitleTemplate), properties),
+        Render(configuration.GetOrDefault(Configuration.NotificationBodyTemplate, Configuration.DefaultBodyTemplate), properties),
         formatter.CreateAppLink(properties),
         configuration[Configuration.NotificationDestination]!
     );
+
+    [GeneratedRegex(@"\{(currency|amount|title|account)\}")]
+    private static partial Regex Placeholder();
+
+    // Single pass: placeholder-like text inside a merchant name is never expanded.
+    private string Render(string template, AppLinkProperties properties) =>
+        Placeholder().Replace(template, match => match.Groups[1].Value switch
+        {
+            "currency" => configuration.GetOrDefault(Configuration.CurrencySymbol, Configuration.DefaultCurrencySymbol),
+            "amount" => properties.Amount,
+            "title" => properties.Title,
+            _ => properties.Account
+        });
 
     private async Task<bool> SendNotificationAsync(string emailId, Notification notification, string accessToken)
     {
