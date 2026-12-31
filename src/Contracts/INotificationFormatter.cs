@@ -2,8 +2,6 @@
 
 public interface INotificationFormatter
 {
-    private static readonly FormattableString AddTransactionTemplate = $"https://cashewapp.web.app/addTransaction?amount=-{{0}}&title={{1}}&account={{2}}";
-
     /// <summary>
     /// Gets the properties required for creating an add transaction app link from the text provided
     /// </summary>
@@ -12,11 +10,10 @@ public interface INotificationFormatter
     AppLinkProperties? ExtractAppLinkProperties(string text);
 
 
-    public string CreateAppLink(AppLinkProperties properties)
-    {
-        return string.Format(AddTransactionTemplate.ToString(),
-                             properties.Amount,
-                             Uri.EscapeDataString(properties.Title),
-                             Uri.EscapeDataString(properties.Account));
-    }
+    public string CreateAppLink(AppLinkProperties properties) => BuildAppLink("addTransaction", properties);
+
+    protected static string BuildAppLink(string endpoint, AppLinkProperties properties) =>
+        $"https://cashewapp.web.app/{endpoint}?amount=-{properties.Amount}" +
+        $"&title={Uri.EscapeDataString(properties.Title)}" +
+        $"&account={Uri.EscapeDataString(properties.Account)}";
 }

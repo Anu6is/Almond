@@ -9,12 +9,14 @@ namespace Almond;
 internal sealed class CashewFormatter : INotificationFormatter
 {
     private readonly Regex _infoExtractor;
+    private readonly string _endpoint;
     private readonly Dictionary<string, string> _accounts;
     private readonly ILogger<CashewFormatter> _logger;
 
     public CashewFormatter(IConfiguration configuration, ILogger<CashewFormatter> logger)
     {
         _logger = logger;
+        _endpoint = configuration.GetCashewEndpoint();
         _infoExtractor = new Regex(
             configuration[Configuration.AmountRegex] +
             configuration[Configuration.TitleRegex] +
@@ -31,6 +33,9 @@ internal sealed class CashewFormatter : INotificationFormatter
         if (_accounts.Count == 0)
             _logger.LogInformation("No account mappings configured");
     }
+
+    public string CreateAppLink(AppLinkProperties properties) =>
+        INotificationFormatter.BuildAppLink(_endpoint, properties);
 
     public AppLinkProperties? ExtractAppLinkProperties(string text)
     {

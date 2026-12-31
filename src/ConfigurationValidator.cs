@@ -39,6 +39,7 @@ internal static class ConfigurationValidator
             case ExecutionMode.TestRegex:
                 ValidateRegexKeys(configuration, errors);
                 ValidateAccountMap(configuration, errors);
+                ValidateCashewEndpoint(configuration, errors);
                 break;
 
             case ExecutionMode.DryRun:
@@ -48,6 +49,7 @@ internal static class ConfigurationValidator
                     Configuration.EmailClientSecret);
                 ValidateRegexKeys(configuration, errors);
                 ValidateAccountMap(configuration, errors);
+                ValidateCashewEndpoint(configuration, errors);
                 break;
 
             case ExecutionMode.Run:
@@ -62,6 +64,7 @@ internal static class ConfigurationValidator
                     Configuration.NotificationDestination);
                 ValidateRegexKeys(configuration, errors);
                 ValidateAccountMap(configuration, errors);
+                ValidateCashewEndpoint(configuration, errors);
                 break;
         }
 
@@ -114,6 +117,14 @@ internal static class ConfigurationValidator
         catch (ArgumentException ex)
         {
             return ex.Message;
+        }
+    }
+
+    private static void ValidateCashewEndpoint(IConfiguration configuration, List<string> errors)
+    {
+        if (configuration.GetCashewEndpoint() is not (Configuration.DefaultCashewEndpoint or Configuration.ReviewCashewEndpoint))
+        {
+            errors.Add($"Invalid value for '{Configuration.CashewEndpoint}': use '{Configuration.DefaultCashewEndpoint}' or '{Configuration.ReviewCashewEndpoint}'.");
         }
     }
 
